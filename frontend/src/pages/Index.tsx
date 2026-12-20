@@ -85,6 +85,7 @@ const Index = () => {
                 type="search"
                 aria-label="Search books or authors"
                 placeholder="Search books or authors..."
+                autoFocus={Boolean((location.state as { focusSearch?: boolean } | null)?.focusSearch)}
                 value={discoverSearch}
                 onChange={event => updateParams('discoverQ', event.target.value, true)}
                 className="w-full pl-10 pr-4 py-3 bg-gray-100 rounded-xl border-none focus:outline-none focus:ring-2 focus:ring-blue-500"
