@@ -21,7 +21,7 @@ const BookDetail = () => {
   });
   const book = detail.data;
   const status = (detail.error as { response?: { status?: number } } | null)?.response?.status;
-  const inLibrary = book && (book.in_library ?? book.status !== 'want-to-read');
+  const inLibrary = book?.in_library === true;
 
   const addToLibrary = async () => {
     if (!book || saving) return;

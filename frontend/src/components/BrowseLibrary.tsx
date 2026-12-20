@@ -113,7 +113,7 @@ const BrowseLibrary = () => {
               <Link to={`/books/${book.id}`} state={{ returnTo: location.pathname + location.search }}>
                 <BookCard book={book} variant="discover" />
               </Link>
-              {book.status === 'want-to-read' && !book.in_library ? (
+              {!book.in_library ? (
                 <button
                   aria-label={`Add ${book.title} to library`}
                   className="absolute top-4 right-4 bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-colors shadow-lg"
