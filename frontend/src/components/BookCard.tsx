@@ -78,14 +78,14 @@ const BookCard = ({ book, variant = 'default', embedded = false }: BookCardProps
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-gray-800 mb-1 break-words">{book.title}</h3>
             <p className="text-sm text-gray-600 mb-2">{book.author}</p>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className={embedded ? 'flex items-center pr-12' : 'flex flex-wrap items-center justify-between gap-2'}>
               <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full">
                 {book.genre}
               </span>
-              <div className="flex items-center text-sm text-gray-500">
+              {!embedded && <div className="flex items-center text-sm text-gray-500">
                 <Star size={14} className="text-yellow-400 mr-1" />
                 {book.rating}
-              </div>
+              </div>}
             </div>
           </div>
         </div>

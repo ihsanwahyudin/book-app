@@ -1,4 +1,4 @@
-import { Search, Filter, Plus } from 'lucide-react';
+import { Search, Filter, Plus, Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -108,7 +108,7 @@ const BrowseLibrary = () => {
         {/* Books Grid */}
         <div className="space-y-3">
           {filteredBooks.map((book) => (
-            <div key={book.id} className="grid grid-cols-[minmax(0,1fr)_auto] bg-white rounded-xl shadow-sm border border-gray-100">
+            <div key={book.id} className="relative grid grid-cols-[minmax(0,1fr)_auto] bg-white rounded-xl shadow-sm border border-gray-100">
               <Link className="min-w-0" to={`/books/${book.id}`} state={{ returnTo: location.pathname + location.search }}>
                 <BookCard book={book} variant="discover" embedded />
               </Link>
@@ -126,6 +126,10 @@ const BrowseLibrary = () => {
                   {book.in_library ? 'In library' : book.status}
                 </div>
               )}
+              </div>
+              <div className="absolute bottom-4 right-4 flex items-center text-sm text-gray-500 pointer-events-none">
+                <Star size={14} className="text-yellow-400 mr-1" />
+                {book.rating}
               </div>
             </div>
           ))}
