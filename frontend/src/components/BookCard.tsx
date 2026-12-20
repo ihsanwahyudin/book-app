@@ -15,10 +15,10 @@ interface Book {
 interface BookCardProps {
   book: Book;
   variant?: 'default' | 'compact' | 'library' | 'discover';
-  reserveActionSpace?: boolean;
+  embedded?: boolean;
 }
 
-const BookCard = ({ book, variant = 'default', reserveActionSpace = false }: BookCardProps) => {
+const BookCard = ({ book, variant = 'default', embedded = false }: BookCardProps) => {
   if (variant === 'compact') {
     return (
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-200 hover:scale-105">
@@ -70,15 +70,15 @@ const BookCard = ({ book, variant = 'default', reserveActionSpace = false }: Boo
 
   if (variant === 'discover') {
     return (
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 hover:shadow-md transition-all duration-200">
+      <div className={embedded ? 'p-4' : 'bg-white rounded-xl shadow-sm border border-gray-100 p-4 hover:shadow-md transition-all duration-200'}>
         <div className="flex space-x-3">
-          <div className="w-16 h-20 bg-gradient-to-br from-purple-100 to-pink-100 rounded-lg flex items-center justify-center flex-shrink-0">
+          <div className="w-12 sm:w-16 h-20 bg-gradient-to-br from-purple-100 to-pink-100 rounded-lg flex items-center justify-center flex-shrink-0">
             <BookOpen className="text-purple-500" size={24} />
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className={`font-semibold text-gray-800 mb-1 break-words ${reserveActionSpace ? 'pt-7' : 'line-clamp-2'}`}>{book.title}</h3>
+            <h3 className="font-semibold text-gray-800 mb-1 break-words">{book.title}</h3>
             <p className="text-sm text-gray-600 mb-2">{book.author}</p>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full">
                 {book.genre}
               </span>

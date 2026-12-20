@@ -108,23 +108,25 @@ const BrowseLibrary = () => {
         {/* Books Grid */}
         <div className="space-y-3">
           {filteredBooks.map((book) => (
-            <div key={book.id} className="relative">
-              <Link to={`/books/${book.id}`} state={{ returnTo: location.pathname + location.search }}>
-                <BookCard book={book} variant="discover" reserveActionSpace />
+            <div key={book.id} className="grid grid-cols-[minmax(0,1fr)_auto] bg-white rounded-xl shadow-sm border border-gray-100">
+              <Link className="min-w-0" to={`/books/${book.id}`} state={{ returnTo: location.pathname + location.search }}>
+                <BookCard book={book} variant="discover" embedded />
               </Link>
+              <div className="self-start mt-4 mr-4">
               {!book.in_library ? (
                 <button
                   aria-label={`Add ${book.title} to library`}
-                  className="absolute top-4 right-4 bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-colors shadow-lg"
+                  className="bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-colors shadow-lg"
                   onClick={() => { void handleAddBook(book.id); }}
                 >
                   <Plus size={16} />
                 </button>
               ) : (
-                <div className="absolute top-4 right-4 bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm">
+                <div className="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm">
                   {book.in_library ? 'In library' : book.status}
                 </div>
               )}
+              </div>
             </div>
           ))}
         </div>
