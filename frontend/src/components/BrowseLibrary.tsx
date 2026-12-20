@@ -1,90 +1,54 @@
-import { Search, Filter, Star, Plus } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { Search, Filter, Plus, Star } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
+import { updateCachedBook, useBookSearch } from '../hooks/useBookSearch';
+import type { Book } from '../types/book';
 import BookCard from './BookCard';
 
-// Define the Book interface
-interface Book {
-  id: number;
-  title: string;
-  author: string;
-  cover: string;
-  rating: number;
-  pages: number;
-  genre: string;
-  status: 'read' | 'reading' | 'want-to-read';
-}
-
 const BrowseLibrary = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedGenre, setSelectedGenre] = useState('all');
-  const [books, setBooks] = useState<Book[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Fetch books from the backend
-  useEffect(() => {
-    const fetchBooks = async () => {
-      try {
-        setLoading(true);
-        const response = await api.get<Book[]>('/api/books');
-        setBooks(response.data);
-        setError(null);
-      } catch (err) {
-        setError('Failed to fetch books. Please try again later.');
-        console.error('Error fetching books:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBooks();
-  }, []);
-
-  // Get unique genres from books
-  const genres = ['all', ...new Set(books.map(book => book.genre))];
-  
-  // Filter books based on search term and selected genre
-  const filteredBooks = books.filter(book => {
-    const matchesSearch = book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         book.author.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesGenre = selectedGenre === 'all' || book.genre === selectedGenre;
-    return matchesSearch && matchesGenre;
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigation = useNavigationType();
+  const client = useQueryClient();
+  const searchTerm = params.get('q') || '';
+  const selectedGenre = params.get('genre') || 'all';
+  const { books: filteredBooks, loading, error, retry } = useBookSearch(
+    searchTerm, selectedGenre === 'all' ? '' : selectedGenre
+  );
+  const [saveError, setSaveError] = useState('');
+  const genresQuery = useQuery({
+    queryKey: ['books', 'genres'],
+    queryFn: async () => (await api.get<string[]>('/api/books/genres')).data,
+    gcTime: 30 * 60 * 1000,
+    refetchOnMount: navigation === 'POP' ? false : true,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
   });
+  const genres = ['all', ...(genresQuery.data ?? [])];
+
+  const updateFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (!value || (key === 'genre' && value === 'all')) next.delete(key);
+    else next.set(key, value);
+    setParams(next, { replace: true });
+  };
 
   // Handle adding a book to library
   const handleAddBook = async (bookId: number) => {
+    setSaveError('');
     try {
-      await api.put(`/api/books/${bookId}`, {
-        status: 'want-to-read'
+      const { data } = await api.put<Book>(`/api/books/${bookId}`, {
+        in_library: true
       });
-      // Update local state
-      setBooks(books.map(book => 
-        book.id === bookId 
-          ? { ...book, status: 'want-to-read' }
-          : book
-      ));
+      // Update cached results
+      updateCachedBook(client, data);
     } catch (err) {
-      console.error('Error adding book:', err);
-      setError('Failed to add book. Please try again.');
+      setSaveError('Could not add this book. Please try again later.');
     }
   };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-500">{error}</p>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-4">
@@ -102,7 +66,7 @@ const BrowseLibrary = () => {
           type="text"
           placeholder="Search books or authors..."
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => updateFilter('q', e.target.value)}
           className="w-full pl-10 pr-4 py-3 bg-gray-100 rounded-xl border-none focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       </div>
@@ -112,7 +76,7 @@ const BrowseLibrary = () => {
         {genres.map((genre) => (
           <button
             key={genre}
-            onClick={() => setSelectedGenre(genre)}
+            onClick={() => updateFilter('genre', genre)}
             className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
               selectedGenre === genre
                 ? 'bg-blue-500 text-white'
@@ -123,38 +87,60 @@ const BrowseLibrary = () => {
           </button>
         ))}
       </div>
+      {genresQuery.isError && <p role="alert">Could not load genres. <button onClick={() => { void genresQuery.refetch(); }}>Retry</button></p>}
+      {saveError && <p role="alert" className="text-red-600">{saveError}</p>}
 
-      {/* Results Count */}
-      <p className="text-sm text-gray-600">
-        {filteredBooks.length} book{filteredBooks.length !== 1 ? 's' : ''} found
-      </p>
-
-      {/* Books Grid */}
-      <div className="space-y-3">
-        {filteredBooks.map((book) => (
-          <div key={book.id} className="relative">
-            <BookCard book={book} variant="discover" />
-            {book.status === 'want-to-read' ? (
-              <button 
-                className="absolute top-4 right-4 bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-colors shadow-lg"
-                onClick={() => handleAddBook(book.id)}
-              >
-                <Plus size={16} />
-              </button>
-            ) : (
-              <div className="absolute top-4 right-4 bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm">
-                {book.status}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {filteredBooks.length === 0 && (
-        <div className="text-center py-8">
-          <p className="text-gray-500">No books found matching your criteria</p>
+      {loading ? (
+        <div role="status" className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
         </div>
-      )}
+      ) : error ? (
+        <div className="text-center py-8" role="alert">
+          <p className="text-red-500">Could not load books. Please try again later.</p>
+          <button onClick={retry}>Retry</button>
+        </div>
+      ) : <>
+        {/* Results Count */}
+        <p className="text-sm text-gray-600">
+          {filteredBooks.length} book{filteredBooks.length !== 1 ? 's' : ''} found
+        </p>
+
+        {/* Books Grid */}
+        <div className="space-y-3">
+          {filteredBooks.map((book) => (
+            <div key={book.id} className="relative grid grid-cols-[minmax(0,1fr)_auto] bg-white rounded-xl shadow-sm border border-gray-100">
+              <Link className="min-w-0" to={`/books/${book.id}`} state={{ returnTo: location.pathname + location.search }}>
+                <BookCard book={book} variant="discover" embedded />
+              </Link>
+              <div className="self-start mt-4 mr-4">
+              {!book.in_library ? (
+                <button
+                  aria-label={`Add ${book.title} to library`}
+                  className="bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-colors shadow-lg"
+                  onClick={() => { void handleAddBook(book.id); }}
+                >
+                  <Plus size={16} />
+                </button>
+              ) : (
+                <div className="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm">
+                  {book.in_library ? 'In library' : book.status}
+                </div>
+              )}
+              </div>
+              <div className="absolute bottom-4 right-4 flex items-center text-sm text-gray-500 pointer-events-none">
+                <Star size={14} className="text-yellow-400 mr-1" />
+                {book.rating}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {filteredBooks.length === 0 && (
+          <div className="text-center py-8">
+            <p className="text-gray-500">No results found.</p>
+          </div>
+        )}
+      </>}
     </div>
   );
 };

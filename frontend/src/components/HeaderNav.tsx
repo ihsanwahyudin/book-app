@@ -1,5 +1,6 @@
 
 import { Bell, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface HeaderNavProps {
   activeTab: string;
@@ -22,9 +23,10 @@ const HeaderNav = ({ activeTab }: HeaderNavProps) => {
         <h1 className="text-xl font-bold text-gray-800">{getTitle()}</h1>
         <div className="flex items-center space-x-3">
           {activeTab !== 'discover' && (
-            <button className="p-2 text-gray-600 hover:text-gray-800 transition-colors">
+            <Link to="/?tab=discover" state={{ focusSearch: true }} aria-label="Search books"
+              className="p-2 text-gray-600 hover:text-gray-800 transition-colors">
               <Search size={20} />
-            </button>
+            </Link>
           )}
           <button className="p-2 text-gray-600 hover:text-gray-800 transition-colors relative">
             <Bell size={20} />

@@ -1,6 +1,6 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 from dotenv import load_dotenv
@@ -60,7 +60,25 @@ def get_books():
         response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
         return response
     
-    return jsonify(books)
+    query = request.args.get('q', '').strip().casefold()
+    genre = request.args.get('genre', '').strip().casefold()
+    return jsonify([
+        book for book in books
+        if (not query or query in (book.get('title') or '').casefold()
+            or query in (book.get('author') or '').casefold())
+        and (not genre or genre == (book.get('genre') or '').casefold())
+    ])
+
+@app.route('/api/books/genres', methods=['GET'])
+def get_genres():
+    return jsonify(sorted({book['genre'] for book in books if book.get('genre')}))
+
+@app.route('/api/books/<int:book_id>', methods=['GET'])
+def get_book(book_id):
+    for book in books:
+        if book['id'] == book_id:
+            return jsonify(book)
+    return jsonify({'error': 'Book not found'}), 404
 
 @app.route('/api/books', methods=['POST'])
 def add_book():
@@ -75,6 +93,9 @@ def add_book():
         'genre': data.get('genre', ''),   # Book genre
         'status': data.get('status', 'want-to-read')  # Reading status
     }
+    for field in ('current_page', 'last_read'):
+        if field in data:
+            book[field] = data[field]
     books.append(book)
     save_books(books)  # Save to JSON file
     return jsonify(book), 201
@@ -99,6 +120,13 @@ def update_book(book_id):
             book['pages'] = data.get('pages', book['pages'])
             book['genre'] = data.get('genre', book['genre'])
             book['status'] = data.get('status', book['status'])
+            if 'in_library' in data:
+                book['in_library'] = data['in_library']
+            if 'current_page' in data:
+                book['current_page'] = data['current_page']
+                book['last_read'] = datetime.now(timezone.utc).isoformat()
+            if 'last_read' in data:
+                book['last_read'] = data['last_read']
             save_books(books)  # Save to JSON file
             return jsonify(book)
     return jsonify({'error': 'Book not found'}), 404
@@ -116,4 +144,4 @@ if __name__ == '__main__':
     print(f"Starting Flask server on http://{FLASK_HOST}:{FLASK_PORT}")
     print("CORS enabled for development")
     print(f"Allowed origins: {CORS_ORIGINS}")
-    app.run(debug=FLASK_DEBUG, port=FLASK_PORT, host=FLASK_HOST) 
+    app.run(debug=FLASK_DEBUG, port=FLASK_PORT, host=FLASK_HOST)
