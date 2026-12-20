@@ -23,16 +23,16 @@ const BookDetail = () => {
   const status = (detail.error as { response?: { status?: number } } | null)?.response?.status;
   const inLibrary = book?.in_library === true;
 
-  const addToLibrary = async () => {
+  const toggleLibrary = async () => {
     if (!book || saving) return;
     setSaving(true);
     setSaveError('');
     try {
-      const { data } = await api.put<Book>(`/api/books/${book.id}`, { in_library: true });
+      const { data } = await api.put<Book>(`/api/books/${book.id}`, { in_library: !inLibrary });
       client.setQueryData(['books', 'detail', id], data);
       updateCachedBook(client, data);
     } catch {
-      setSaveError('Could not add this book. Please try again later.');
+      setSaveError('Could not update your library. Please try again later.');
     } finally {
       setSaving(false);
     }
@@ -49,9 +49,9 @@ const BookDetail = () => {
           <div className="mx-auto h-56 w-36 bg-purple-100 rounded-lg flex items-center justify-center"><BookOpen /></div>}
         <div><h1 className="text-xl font-bold">{book.title}</h1><p className="text-gray-600">{book.author}</p></div>
         <p>Genre: {book.genre}</p><p>Pages: {book.pages}</p><p>Rating: {book.rating} ★</p>
-        <button onClick={() => { void addToLibrary(); }} disabled={saving || !!inLibrary}
-          className="w-full rounded-xl bg-blue-500 text-white py-3 disabled:bg-gray-400">
-          {inLibrary ? 'In your library' : saving ? 'Adding…' : 'Add to library'}
+        <button onClick={() => { void toggleLibrary(); }} disabled={saving}
+          className={`w-full rounded-xl text-white py-3 disabled:bg-gray-400 ${inLibrary ? 'bg-gray-600' : 'bg-blue-500'}`}>
+          {saving ? 'Updating…' : inLibrary ? 'Remove from library' : 'Add to library'}
         </button>
         {saveError && <p role="alert" className="text-red-600">{saveError}</p>}
       </article>}
