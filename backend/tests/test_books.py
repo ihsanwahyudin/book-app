@@ -34,3 +34,12 @@ class BooksTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json['in_library'])
         save_books.assert_called_once()
+
+    @patch.object(books_app, 'save_books')
+    def test_update_reading_progress(self, save_books):
+        response = self.client.put('/api/books/1', json={'status': 'reading', 'current_page': 42})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json['current_page'], 42)
+        self.assertTrue(response.json['last_read'])
+        self.assertEqual(self.client.get('/api/books/1').json['current_page'], 42)
+        save_books.assert_called_once()

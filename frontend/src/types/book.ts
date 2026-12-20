@@ -8,4 +8,6 @@ export interface Book {
   genre: string;
   status: 'read' | 'reading' | 'want-to-read';
   in_library?: boolean;
+  current_page?: number;
+  last_read?: string;
 }

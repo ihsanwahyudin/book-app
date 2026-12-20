@@ -7,7 +7,7 @@ import HeaderNav from '../components/HeaderNav';
 import BrowseLibrary from '../components/BrowseLibrary';
 import MyBooks from '../components/MyBooks';
 import { useBookSearch } from '../hooks/useBookSearch';
-import { books, currentlyReading, readingStats } from '../data/dummyData';
+import { readingStats } from '../data/dummyData';
 
 const Index = () => {
   const [params, setParams] = useSearchParams();
@@ -16,6 +16,13 @@ const Index = () => {
   const libraryView = params.get('view') || 'my-books';
   const discoverSearch = params.get('discoverQ') || '';
   const discover = useBookSearch(discoverSearch, '', activeTab === 'discover');
+  const catalog = useBookSearch('', '', activeTab === 'home' || activeTab === 'reading');
+  const currentlyReading = catalog.books.filter(book => book.status === 'reading')
+    .sort((a, b) => (b.last_read || '').localeCompare(a.last_read || ''));
+  const readingContent = (limit?: number) => catalog.loading ? <p role="status">Loading books…</p> :
+    catalog.error ? <p role="alert">Could not load books. Please try again later. <button onClick={catalog.retry}>Retry</button></p> :
+    currentlyReading.length === 0 ? <p>No books currently reading.</p> :
+      currentlyReading.slice(0, limit).map(book => <ProgressCard key={book.id} book={book} />);
   const updateParams = (key: string, value: string, replace = false) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -111,9 +118,7 @@ const Index = () => {
           <div className="space-y-4">
             <h2 className="text-xl font-bold text-gray-800">Currently Reading</h2>
             <div className="space-y-4">
-              {currentlyReading.map((book) => (
-                <ProgressCard key={book.id} book={book} />
-              ))}
+              {readingContent()}
             </div>
           </div>
         );
@@ -158,21 +163,21 @@ const Index = () => {
             <div>
               <h3 className="text-lg font-semibold text-gray-800 mb-3">Continue Reading</h3>
               <div className="space-y-3">
-                {currentlyReading.slice(0, 2).map((book) => (
-                  <ProgressCard key={book.id} book={book} />
-                ))}
+                {readingContent(2)}
               </div>
             </div>
 
             <div>
               <h3 className="text-lg font-semibold text-gray-800 mb-3">Recommended for You</h3>
-              <div className="grid grid-cols-2 gap-3">
-                {books.slice(0, 4).map(book => (
+              {catalog.loading ? <p role="status">Loading books…</p> : catalog.error ?
+                <p role="alert">Could not load books. Please try again later. <button onClick={catalog.retry}>Retry</button></p> :
+                catalog.books.length === 0 ? <p>No books found.</p> : <div className="grid grid-cols-2 gap-3">
+                {catalog.books.slice(0, 4).map(book => (
                     <Link key={book.id} to={`/books/${book.id}`} state={{ returnTo }} className="rounded-xl focus-visible:ring-2 focus-visible:ring-blue-500">
                       <BookCard book={book} variant="compact" />
                     </Link>
                   ))}
-              </div>
+              </div>}
             </div>
           </div>
         );

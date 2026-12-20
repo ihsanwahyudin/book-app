@@ -28,7 +28,7 @@ const BookDetail = () => {
     setSaving(true);
     setSaveError('');
     try {
-      const { data } = await api.put<Book>(`/api/books/${book.id}`, { status: 'want-to-read', in_library: true });
+      const { data } = await api.put<Book>(`/api/books/${book.id}`, { in_library: true });
       client.setQueryData(['books', 'detail', id], data);
       updateCachedBook(client, data);
     } catch {

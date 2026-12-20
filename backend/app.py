@@ -1,6 +1,6 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 from dotenv import load_dotenv
@@ -93,6 +93,9 @@ def add_book():
         'genre': data.get('genre', ''),   # Book genre
         'status': data.get('status', 'want-to-read')  # Reading status
     }
+    for field in ('current_page', 'last_read'):
+        if field in data:
+            book[field] = data[field]
     books.append(book)
     save_books(books)  # Save to JSON file
     return jsonify(book), 201
@@ -119,6 +122,11 @@ def update_book(book_id):
             book['status'] = data.get('status', book['status'])
             if 'in_library' in data:
                 book['in_library'] = data['in_library']
+            if 'current_page' in data:
+                book['current_page'] = data['current_page']
+                book['last_read'] = datetime.now(timezone.utc).isoformat()
+            if 'last_read' in data:
+                book['last_read'] = data['last_read']
             save_books(books)  # Save to JSON file
             return jsonify(book)
     return jsonify({'error': 'Book not found'}), 404

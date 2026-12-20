@@ -41,7 +41,6 @@ const BrowseLibrary = () => {
     setSaveError('');
     try {
       const { data } = await api.put<Book>(`/api/books/${bookId}`, {
-        status: 'want-to-read',
         in_library: true
       });
       // Update cached results
@@ -111,7 +110,7 @@ const BrowseLibrary = () => {
           {filteredBooks.map((book) => (
             <div key={book.id} className="relative">
               <Link to={`/books/${book.id}`} state={{ returnTo: location.pathname + location.search }}>
-                <BookCard book={book} variant="discover" />
+                <BookCard book={book} variant="discover" reserveActionSpace />
               </Link>
               {!book.in_library ? (
                 <button

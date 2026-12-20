@@ -15,9 +15,10 @@ interface Book {
 interface BookCardProps {
   book: Book;
   variant?: 'default' | 'compact' | 'library' | 'discover';
+  reserveActionSpace?: boolean;
 }
 
-const BookCard = ({ book, variant = 'default' }: BookCardProps) => {
+const BookCard = ({ book, variant = 'default', reserveActionSpace = false }: BookCardProps) => {
   if (variant === 'compact') {
     return (
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-200 hover:scale-105">
@@ -75,7 +76,7 @@ const BookCard = ({ book, variant = 'default' }: BookCardProps) => {
             <BookOpen className="text-purple-500" size={24} />
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-gray-800 mb-1 line-clamp-2">{book.title}</h3>
+            <h3 className={`font-semibold text-gray-800 mb-1 break-words ${reserveActionSpace ? 'pt-7' : 'line-clamp-2'}`}>{book.title}</h3>
             <p className="text-sm text-gray-600 mb-2">{book.author}</p>
             <div className="flex items-center justify-between">
               <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full">

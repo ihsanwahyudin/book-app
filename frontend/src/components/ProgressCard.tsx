@@ -1,21 +1,14 @@
 
 import { BookOpen, Play } from 'lucide-react';
-
-interface BookProgress {
-  id: number;
-  title: string;
-  author: string;
-  currentPage: number;
-  totalPages: number;
-  lastRead: string;
-}
+import type { Book } from '../types/book';
 
 interface ProgressCardProps {
-  book: BookProgress;
+  book: Book;
 }
 
 const ProgressCard = ({ book }: ProgressCardProps) => {
-  const progress = (book.currentPage / book.totalPages) * 100;
+  const progress = typeof book.current_page === 'number' && book.pages > 0
+    ? Math.min(100, Math.max(0, (book.current_page / book.pages) * 100)) : null;
   
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 hover:shadow-md transition-all duration-200">
@@ -29,8 +22,9 @@ const ProgressCard = ({ book }: ProgressCardProps) => {
           <p className="text-sm text-gray-600 mb-2">{book.author}</p>
           
           <div className="space-y-2">
+            {progress !== null ? <>
             <div className="flex justify-between text-xs text-gray-500">
-              <span>Page {book.currentPage} of {book.totalPages}</span>
+              <span>Page {book.current_page} of {book.pages}</span>
               <span>{Math.round(progress)}%</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-2">
@@ -39,7 +33,8 @@ const ProgressCard = ({ book }: ProgressCardProps) => {
                 style={{ width: `${progress}%` }}
               ></div>
             </div>
-            <p className="text-xs text-gray-500">Last read: {book.lastRead}</p>
+            </> : <p className="text-xs text-gray-500">Progress not available yet.</p>}
+            {book.last_read && <p className="text-xs text-gray-500">Last read: {new Date(book.last_read).toLocaleDateString()}</p>}
           </div>
         </div>
         
