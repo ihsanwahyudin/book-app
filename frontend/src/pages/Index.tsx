@@ -1,15 +1,30 @@
-import { useState } from 'react';
-import { Book, Search, User, TrendingUp, Plus, Library } from 'lucide-react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Book, Search, User, Plus, Library } from 'lucide-react';
 import BookCard from '../components/BookCard';
 import ProgressCard from '../components/ProgressCard';
 import BottomNav from '../components/BottomNav';
 import HeaderNav from '../components/HeaderNav';
 import BrowseLibrary from '../components/BrowseLibrary';
+import MyBooks from '../components/MyBooks';
+import { useBookSearch } from '../hooks/useBookSearch';
 import { books, currentlyReading, readingStats } from '../data/dummyData';
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState('home');
-  const [libraryView, setLibraryView] = useState('my-books'); // 'my-books' or 'browse'
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const activeTab = params.get('tab') || 'home';
+  const libraryView = params.get('view') || 'my-books';
+  const discoverSearch = params.get('discoverQ') || '';
+  const discover = useBookSearch(discoverSearch, '', activeTab === 'discover');
+  const updateParams = (key: string, value: string, replace = false) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace });
+  };
+  const setActiveTab = (tab: string) => updateParams('tab', tab);
+  const setLibraryView = (view: string) => updateParams('view', view);
+  const returnTo = location.pathname + location.search;
 
   const renderContent = () => {
     switch (activeTab) {
@@ -54,11 +69,7 @@ const Index = () => {
                     <Plus size={20} />
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {books.slice(0, 6).map((book) => (
-                    <BookCard key={book.id} book={book} variant="library" />
-                  ))}
-                </div>
+                <MyBooks />
               </div>
             ) : (
               <BrowseLibrary />
@@ -71,16 +82,26 @@ const Index = () => {
             <div className="relative">
               <Search className="absolute left-3 top-3 text-gray-400" size={20} />
               <input
-                type="text"
-                placeholder="Search books..."
+                type="search"
+                aria-label="Search books or authors"
+                placeholder="Search books or authors..."
+                value={discoverSearch}
+                onChange={event => updateParams('discoverQ', event.target.value, true)}
                 className="w-full pl-10 pr-4 py-3 bg-gray-100 rounded-xl border-none focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <h2 className="text-xl font-bold text-gray-800">Trending Now</h2>
+            <h2 className="text-xl font-bold text-gray-800">{discoverSearch.trim() ? 'Search Results' : 'Trending Now'}</h2>
             <div className="space-y-3">
-              {books.slice(3, 8).map((book) => (
-                <BookCard key={book.id} book={book} variant="discover" />
-              ))}
+              {discover.loading ? <div role="status" aria-label="Loading books" className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
+              </div> : discover.error ? <p role="alert">Could not load books. Please try again later. <button onClick={discover.retry}>Retry</button></p> : <>
+                {(discoverSearch.trim() ? discover.books : discover.books.slice(3, 8)).map(book => (
+                  <Link key={book.id} to={`/books/${book.id}`} state={{ returnTo }} className="block rounded-xl focus-visible:ring-2 focus-visible:ring-blue-500">
+                    <BookCard book={book} variant="discover" />
+                  </Link>
+                ))}
+                {discover.books.length === 0 && <p>No results found.</p>}
+              </>}
             </div>
           </div>
         );
@@ -145,9 +166,11 @@ const Index = () => {
             <div>
               <h3 className="text-lg font-semibold text-gray-800 mb-3">Recommended for You</h3>
               <div className="grid grid-cols-2 gap-3">
-                {books.slice(0, 4).map((book) => (
-                  <BookCard key={book.id} book={book} variant="compact" />
-                ))}
+                {books.slice(0, 4).map(book => (
+                    <Link key={book.id} to={`/books/${book.id}`} state={{ returnTo }} className="rounded-xl focus-visible:ring-2 focus-visible:ring-blue-500">
+                      <BookCard book={book} variant="compact" />
+                    </Link>
+                  ))}
               </div>
             </div>
           </div>

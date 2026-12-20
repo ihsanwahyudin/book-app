@@ -256,3 +256,38 @@ book-app/
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Fullstack Junior submission
+
+Library Browse and Discover search the API by title or author. Browse also filters
+by genre. Search and filter changes wait 350 ms before requesting results. The URL
+preserves the selections when returning from a book detail page, and recent results
+are cached for 30 minutes.
+
+Book details show the cover and book information and allow adding a book to the
+library. The existing JSON file stores library membership. Recommended cards on
+Home and book cards on Discover open the detail page.
+
+Run the backend from the repository root in one terminal
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+cd backend
+python app.py
+```
+
+Run the frontend from the repository root in another terminal
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Run the backend tests from the repository root with the Python environment active
+
+```bash
+python -m unittest discover -s backend/tests
+```
